@@ -10,7 +10,32 @@ const number = (value: string | number | undefined, fallback: number, min: numbe
 }
 const cm = (value: number) => value.toFixed(1) + ' cm'
 
-type Panel = {item: Item; start: Point; heading: number; length: number; depth: number; shape: Quad}
+export type Panel = {item: Item; start: Point; heading: number; length: number; depth: number; shape: Quad}
+
+export function panelRows(items: Item[]) {
+  return panelTypes.map(type => items.filter(item => item.values.kind === type))
+}
+
+export function panelLayout(rows: Item[][], parameters: Parameters) {
+  const start: Point = [number(parameters.x, 38, 0, 1000), number(parameters.y, 60, 0, 1000)]
+  const changes = [
+    number(parameters.heading, 0, -180, 180),
+    number(parameters.middle, 45, -180, 180),
+    number(parameters.tail, -90, -180, 180),
+  ]
+  const panels: Panel[] = []
+  let head = 0
+  let center = start
+  for (const [index, [item]] of rows.entries()) {
+    head += changes[index] * degrees
+    const length = number(item.values.width, 52, 1, 1000)
+    const depth = number(item.values.depth, 3, 0.5, 1000)
+    const shape = body(center, head, length, depth)
+    panels.push({item, start: center, heading: head, length, depth, shape})
+    center = advance(center, length, head)
+  }
+  return { panels, changes }
+}
 
 export function evaluate(items: Item[], parameters: Parameters): Result {
   const roomWidth = number(parameters.roomWidth, 215, 10, 1000)
@@ -21,7 +46,7 @@ export function evaluate(items: Item[], parameters: Parameters): Result {
     x: number(item.values.x, 0, 0, 1000), y: number(item.values.y, 0, 0, 1000),
     width: number(item.values.width, 1, 1, 1000), depth: number(item.values.depth, 0.5, 0.5, 1000),
   }))
-  const rows = panelTypes.map(type => items.filter(item => item.values.kind === type))
+  const rows = panelRows(items)
   const incomplete = rows.flatMap((row, index) => row.length === 1 ? [] : [panelTypes[index]])
   if (incomplete.length) {
     return {
@@ -32,31 +57,18 @@ export function evaluate(items: Item[], parameters: Parameters): Result {
     }
   }
 
-  const start: Point = [number(parameters.x, 38, 0, 1000), number(parameters.y, 60, 0, 1000)]
-  const changes = [
-    number(parameters.heading, 0, -180, 180),
-    number(parameters.middle, 45, -180, 180),
-    number(parameters.tail, -90, -180, 180),
-  ]
-  const panels: Panel[] = []
+  const { panels, changes } = panelLayout(rows, parameters)
   const findings: Finding[] = []
   const problemPanels = new Set<string>()
   const problemAreas = new Set<string>()
-  let head = 0
-  let center = start
-  for (const [index, [item]] of rows.entries()) {
-    head += changes[index] * degrees
-    const length = number(item.values.width, 52, 1, 1000)
-    const depth = number(item.values.depth, 3, 0.5, 1000)
-    const shape = body(center, head, length, depth)
-    panels.push({item, start: center, heading: head, length, depth, shape})
-    center = advance(center, length, head)
+  for (const [index, panel] of panels.entries()) {
+    const item = panel.item
     const allowed = number(item.values.hinge, 0, 0, 180)
     if (index > 0 && Math.abs(changes[index]) > allowed) {
       problemPanels.add(item.id)
       findings.push({id: item.id + '-hinge', title: item.name, detail: `实际折角 ${Math.abs(changes[index])}°，前合页只允许 ${allowed}°。`, value: '折角超限', tone: 'warn'})
     }
-    const footprint = bounds(shape)
+    const footprint = bounds(panel.shape)
     if (footprint.left < clearance || footprint.top < clearance || footprint.right > roomWidth - clearance || footprint.bottom > roomDepth - clearance) {
       problemPanels.add(item.id)
       findings.push({id: item.id + '-wall', title: item.name, detail: `屏框超出室内预留 ${clearance} cm 后的边界。`, value: '越界', tone: 'warn'})

@@ -6,7 +6,7 @@ import { validateFields } from './validation'
 import type { Item, Parameters, Role, Snapshot, State } from './types'
 
 export function createWorkspace() {
-  let current: State = readState() ?? { items: structuredClone(seedRecords), runs: [], handoffs: [], role: 'operator' }
+  let current: State = readState() ?? { items: structuredClone(seedRecords), runs: [], handoffs: [], role: 'operator', laid: [] }
   const observers = new Set<() => void>()
 
   function commit(next: State) {
@@ -65,6 +65,18 @@ export function createWorkspace() {
       if (current.handoffs.some(handoff => handoff.runId === runId)) return '这份记录已签发。'
       const handoffs = [{ runId, at: new Date().toISOString(), note: note.trim() }, ...current.handoffs]
       return commit({ ...current, handoffs })
+    },
+    toggleLaid(key: string) {
+      if (current.role === 'reader') return '访客仅可查看已有结论。'
+      const laid = current.laid.some(mark => mark.key === key)
+        ? current.laid.filter(mark => mark.key !== key)
+        : [...current.laid, { key, at: new Date().toISOString() }]
+      return commit({ ...current, laid })
+    },
+    pruneLaid(validKeys: string[]) {
+      const laid = current.laid.filter(mark => validKeys.includes(mark.key))
+      if (laid.length === current.laid.length) return ''
+      return commit({ ...current, laid })
     },
   }
 }

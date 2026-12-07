@@ -36,3 +36,17 @@
 .plot-diagram polyline { stroke: var(--accent); stroke-width: 2.5px; fill: none; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .plot-diagram polyline[data-tone=neutral] { stroke: var(--muted); stroke-dasharray: 6 5; }
 .plot-diagram polyline[data-tone=warn] { stroke: var(--warn); }
+
+.sheeting-panel { margin-bottom: 24px; }
+.sheeting-head { justify-content: space-between; }
+.sheeting-head h2 { margin-bottom: 0; }
+.sheet-map { display: block; width: 100%; max-height: 320px; margin: 14px auto; background: var(--panel); border: 1px solid var(--line); }
+.sheet-map .template-range { fill: none; stroke: var(--muted); stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.sheet-map .sheet-rect { fill: color-mix(in oklch, var(--accent-soft), var(--panel) 55%); stroke: var(--accent); vector-effect: non-scaling-stroke; }
+.sheet-map .sheet-rect[data-laid=true] { fill: color-mix(in oklch, var(--accent) 32%, var(--panel)); }
+.sheet-map .sheet-name { fill: var(--fg); font-weight: 600; }
+.sheet-map .seam-band { fill: var(--accent-soft); stroke: var(--accent); stroke-dasharray: 3 2; vector-effect: non-scaling-stroke; }
+.sheet-map .panel-outline { stroke: var(--accent); stroke-width: 2.5px; fill: none; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.sheet-map .hole { fill: none; stroke: var(--warn); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.sheet-map .hole[data-master=true] { fill: var(--warn); }
+.sheet-map .hole-name { fill: var(--warn); font-weight: 600; }
